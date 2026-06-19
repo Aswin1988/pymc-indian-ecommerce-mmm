@@ -35,12 +35,12 @@
 - Saturation: logistic saturation.
 - Controls: named holidays and sale periods, weekend, festival season, and major sale period.
 - Seasonality: six yearly Fourier modes.
-- Sampling run: 2 chain(s), 500 tuning draws and 300 posterior draws per chain, `target_accept=0.95`.
+- Sampling run: 4 chain(s), 1000 tuning draws and 1000 posterior draws per chain, `target_accept=0.95`.
 
 ## Diagnostics
 
-- Maximum reported R-hat across core parameters: 1.011.
-- Minimum bulk ESS across core parameters: 360.4.
+- Maximum reported R-hat across core parameters: 1.003.
+- Minimum bulk ESS across core parameters: 1854.3.
 - The production run had zero divergences, but some parameters are near or above the strict 1.01 R-hat threshold; use the estimates as planning guidance and rerun with more chains/draws before making high-stakes budget commitments.
 - Diagnostics are saved to `assets/charts/model_diagnostics_summary.csv`.
 
@@ -48,16 +48,16 @@
 
 | Rank | Channel | Contribution share | 90% interval | mROAS index |
 | ---: | --- | ---: | --- | ---: |
-| 1 | Programmatic | 84.7% | 75.8%-91.6% | 1.899 |
-| 2 | Meta | 4.4% | 0.6%-10.5% | 0.087 |
-| 3 | Email | 2.8% | 0.3%-6.3% | 0.035 |
-| 4 | SMS | 2.8% | 0.3%-7.4% | 0.048 |
-| 5 | OOH | 1.3% | 0.1%-3.5% | 0.015 |
-| 6 | Connected TV | 1.3% | 0.1%-3.0% | 0.007 |
-| 7 | Taboola | 0.8% | 0.1%-2.4% | 0.011 |
-| 8 | Google | 0.8% | 0.0%-2.4% | 0.011 |
-| 9 | Influencer Marketing | 0.7% | 0.1%-1.7% | 0.004 |
-| 10 | Direct Buy | 0.4% | 0.0%-1.3% | 0.002 |
+| 1 | Programmatic | 84.4% | 76.1%-91.4% | 1.883 |
+| 2 | Meta | 4.7% | 0.7%-10.4% | 0.093 |
+| 3 | Email | 2.8% | 0.3%-6.4% | 0.036 |
+| 4 | SMS | 2.8% | 0.2%-7.6% | 0.049 |
+| 5 | OOH | 1.3% | 0.1%-3.4% | 0.016 |
+| 6 | Connected TV | 1.2% | 0.1%-3.1% | 0.006 |
+| 7 | Taboola | 0.8% | 0.0%-2.4% | 0.011 |
+| 8 | Google | 0.8% | 0.0%-2.2% | 0.011 |
+| 9 | Influencer Marketing | 0.7% | 0.1%-1.9% | 0.004 |
+| 10 | Direct Buy | 0.5% | 0.0%-1.3% | 0.002 |
 
 ## Budget Allocation
 
@@ -85,3 +85,17 @@ The recommended mix keeps total 90-day indexed spend constant and uses bounded m
 - `assets/charts/11_posterior_predictive_check.png`
 - `assets/charts/12_mroas_index.png`
 - `assets/charts/13_budget_allocation.png`
+- `assets/charts/14_media_correlation_matrix.png`
+- `assets/charts/15_media_vif_analysis.png`
+- `assets/charts/16_channel_spend_share.png`
+- `assets/charts/17_spend_vs_contribution_share.png`
+
+## Review Artifacts
+
+- `MODEL_REVIEW.md`
+- `assets/charts/media_correlation_matrix.csv`
+- `assets/charts/pairwise_media_correlations.csv`
+- `assets/charts/media_vif_analysis.csv`
+- `assets/charts/channel_spend_share.csv`
+- `assets/charts/programmatic_contribution_investigation.csv`
+- `assets/charts/prior_sensitivity_summary.csv`

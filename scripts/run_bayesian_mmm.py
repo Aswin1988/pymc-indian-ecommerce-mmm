@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from pymc_marketing.mmm import GeometricAdstock, LogisticSaturation, MMM
+from pymc_marketing.prior import Prior
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,7 +142,15 @@ def validate_data(df: pd.DataFrame) -> pd.DataFrame:
     return validation
 
 
-def fit_model(df: pd.DataFrame, draws: int, tune: int, chains: int, seed: int) -> MMM:
+def fit_model(
+    df: pd.DataFrame,
+    draws: int,
+    tune: int,
+    chains: int,
+    seed: int,
+    model_config: dict | None = None,
+    sample_ppc: bool = True,
+) -> MMM:
     X = df[[DATE_COL] + MEDIA_COLS + CONTROL_COLS]
     y = df[TARGET_COL]
     model = MMM(
@@ -151,6 +160,7 @@ def fit_model(df: pd.DataFrame, draws: int, tune: int, chains: int, seed: int) -
         adstock=GeometricAdstock(l_max=14),
         saturation=LogisticSaturation(),
         yearly_seasonality=6,
+        model_config=model_config,
     )
     model.fit(
         X,
@@ -158,12 +168,13 @@ def fit_model(df: pd.DataFrame, draws: int, tune: int, chains: int, seed: int) -
         draws=draws,
         tune=tune,
         chains=chains,
-        cores=1,
+        cores=min(chains, 4),
         target_accept=0.95,
         progressbar=True,
         random_seed=seed,
     )
-    model.sample_posterior_predictive(X, progressbar=True, random_seed=seed)
+    if sample_ppc:
+        model.sample_posterior_predictive(X, progressbar=True, random_seed=seed)
     return model
 
 
@@ -217,6 +228,70 @@ def diagnostics_summary(model: MMM) -> pd.DataFrame:
     return summary
 
 
+def media_diagnostics(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    media = df[MEDIA_COLS].copy()
+    labels = {col: channel_label(col) for col in MEDIA_COLS}
+
+    corr = media.corr()
+    corr_labeled = corr.rename(index=labels, columns=labels)
+    corr_labeled.to_csv(CHART_DIR / "media_correlation_matrix.csv")
+
+    pair_rows = []
+    for i, left in enumerate(MEDIA_COLS):
+        for right in MEDIA_COLS[i + 1 :]:
+            pair_rows.append(
+                {
+                    "channel_a": channel_label(left),
+                    "channel_a_column": left,
+                    "channel_b": channel_label(right),
+                    "channel_b_column": right,
+                    "correlation": float(corr.loc[left, right]),
+                    "absolute_correlation": float(abs(corr.loc[left, right])),
+                    "same_day_overlap_share": float(((media[left] > 0) & (media[right] > 0)).mean()),
+                }
+            )
+    pairwise = pd.DataFrame(pair_rows).sort_values("absolute_correlation", ascending=False)
+    pairwise.to_csv(CHART_DIR / "pairwise_media_correlations.csv", index=False)
+
+    X = media.to_numpy(dtype=float)
+    X = (X - X.mean(axis=0)) / np.where(X.std(axis=0) == 0, 1.0, X.std(axis=0))
+    vif_rows = []
+    for idx, col in enumerate(MEDIA_COLS):
+        y = X[:, idx]
+        others = np.delete(X, idx, axis=1)
+        design = np.column_stack([np.ones(len(others)), others])
+        beta, *_ = np.linalg.lstsq(design, y, rcond=None)
+        fitted = design @ beta
+        ss_res = float(np.sum((y - fitted) ** 2))
+        ss_tot = float(np.sum((y - y.mean()) ** 2))
+        r2 = 1 - ss_res / ss_tot if ss_tot > 0 else 0.0
+        vif = 1 / max(1 - r2, 1e-9)
+        vif_rows.append(
+            {
+                "channel": channel_label(col),
+                "channel_column": col,
+                "r_squared_against_other_media": r2,
+                "vif": vif,
+                "risk_level": "high" if vif >= 10 else "moderate" if vif >= 5 else "low",
+            }
+        )
+    vif = pd.DataFrame(vif_rows).sort_values("vif", ascending=False)
+    vif.to_csv(CHART_DIR / "media_vif_analysis.csv", index=False)
+
+    spend_total = media.sum()
+    spend = pd.DataFrame(
+        {
+            "channel": [channel_label(c) for c in MEDIA_COLS],
+            "channel_column": MEDIA_COLS,
+            "total_spend_index": [float(spend_total[c]) for c in MEDIA_COLS],
+            "spend_share": [float(spend_total[c] / spend_total.sum()) for c in MEDIA_COLS],
+            "active_day_share": [float((media[c] > 0).mean()) for c in MEDIA_COLS],
+        }
+    ).sort_values("spend_share", ascending=False)
+    spend.to_csv(CHART_DIR / "channel_spend_share.csv", index=False)
+    return corr_labeled, pairwise, vif, spend
+
+
 def build_budget_recommendation(model: MMM, summary: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
     recent = df.tail(90)
     current = recent[MEDIA_COLS].sum()
@@ -255,6 +330,137 @@ def build_budget_recommendation(model: MMM, summary: pd.DataFrame, df: pd.DataFr
         }
     )
     return out.sort_values("relative_change_vs_current", ascending=False)
+
+
+def investigate_programmatic(
+    df: pd.DataFrame,
+    contribution: pd.DataFrame,
+    pairwise: pd.DataFrame,
+    vif: pd.DataFrame,
+    spend: pd.DataFrame,
+) -> pd.DataFrame:
+    programmatic_col = "Programmatic_Ads_Spends_Index"
+    contrib_row = contribution.set_index("channel_column").loc[programmatic_col]
+    vif_row = vif.set_index("channel_column").loc[programmatic_col]
+    spend_row = spend.set_index("channel_column").loc[programmatic_col]
+    related = pairwise[
+        (pairwise["channel_a_column"] == programmatic_col) | (pairwise["channel_b_column"] == programmatic_col)
+    ].copy()
+    related["other_channel"] = np.where(
+        related["channel_a_column"] == programmatic_col,
+        related["channel_b"],
+        related["channel_a"],
+    )
+    top_related = related.sort_values("absolute_correlation", ascending=False).head(3)
+    revenue_corr = float(df[[programmatic_col, TARGET_COL]].corr().loc[programmatic_col, TARGET_COL])
+    contribution_to_spend_ratio = float(contrib_row["contribution_share_mean"] / max(contrib_row["spend_share"], 1e-9))
+    interval_width = float(contrib_row["contribution_share_hdi_95"] - contrib_row["contribution_share_hdi_5"])
+
+    checks = [
+        {
+            "check": "contribution_share",
+            "value": float(contrib_row["contribution_share_mean"]),
+            "risk_signal": "high",
+            "interpretation": "Programmatic receives most modeled media contribution.",
+        },
+        {
+            "check": "spend_share",
+            "value": float(contrib_row["spend_share"]),
+            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate",
+            "interpretation": "Contribution share is large relative to its indexed spend share.",
+        },
+        {
+            "check": "contribution_to_spend_share_ratio",
+            "value": contribution_to_spend_ratio,
+            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate",
+            "interpretation": "A high ratio can indicate strong signal, attribution borrowing, or prior/model sensitivity.",
+        },
+        {
+            "check": "revenue_correlation",
+            "value": revenue_corr,
+            "risk_signal": "moderate" if abs(revenue_corr) < 0.5 else "low",
+            "interpretation": "Directional revenue correlation is much smaller than the posterior contribution share implies.",
+        },
+        {
+            "check": "vif",
+            "value": float(vif_row["vif"]),
+            "risk_signal": str(vif_row["risk_level"]),
+            "interpretation": "VIF screens whether Programmatic can be linearly explained by other media channels.",
+        },
+        {
+            "check": "active_day_share",
+            "value": float(spend_row["active_day_share"]),
+            "risk_signal": "moderate" if spend_row["active_day_share"] < 0.25 else "low",
+            "interpretation": "Sparse activation can make nonlinear attribution less stable.",
+        },
+        {
+            "check": "posterior_interval_width",
+            "value": interval_width,
+            "risk_signal": "high" if interval_width >= 0.25 else "moderate" if interval_width >= 0.1 else "low",
+            "interpretation": "Wide intervals mean the precise contribution level is uncertain.",
+        },
+    ]
+    for row in top_related.itertuples():
+        checks.append(
+            {
+                "check": f"overlap_with_{row.other_channel}",
+                "value": float(row.correlation),
+                "risk_signal": "high" if row.absolute_correlation >= 0.7 else "moderate" if row.absolute_correlation >= 0.4 else "low",
+                "interpretation": f"Same-day active overlap share: {row.same_day_overlap_share:.1%}.",
+            }
+        )
+    out = pd.DataFrame(checks)
+    out.to_csv(CHART_DIR / "programmatic_contribution_investigation.csv", index=False)
+    return out
+
+
+def run_prior_sensitivity(
+    df: pd.DataFrame,
+    baseline: pd.DataFrame,
+    draws: int,
+    tune: int,
+    chains: int,
+    seed: int,
+) -> pd.DataFrame:
+    configs = {
+        "skeptical_media_prior": {
+            "saturation_beta": Prior("HalfNormal", sigma=0.75, dims="channel"),
+            "adstock_alpha": Prior("Beta", alpha=2, beta=5, dims="channel"),
+        },
+        "weak_media_prior": {
+            "saturation_beta": Prior("HalfNormal", sigma=4, dims="channel"),
+            "adstock_alpha": Prior("Beta", alpha=1, beta=1, dims="channel"),
+        },
+    }
+    rows = []
+    baseline_share = baseline.set_index("channel_column")["contribution_share_mean"]
+    for idx, (scenario, config) in enumerate(configs.items(), start=1):
+        model = fit_model(
+            df,
+            draws=draws,
+            tune=tune,
+            chains=chains,
+            seed=seed + idx,
+            model_config=config,
+            sample_ppc=False,
+        )
+        sensitivity, _ = contribution_summary(model, df)
+        for row in sensitivity.itertuples():
+            rows.append(
+                {
+                    "scenario": scenario,
+                    "channel": row.channel,
+                    "channel_column": row.channel_column,
+                    "contribution_share_mean": row.contribution_share_mean,
+                    "baseline_contribution_share_mean": float(baseline_share.loc[row.channel_column]),
+                    "absolute_change_vs_baseline": float(
+                        row.contribution_share_mean - baseline_share.loc[row.channel_column]
+                    ),
+                }
+            )
+    out = pd.DataFrame(rows).sort_values(["scenario", "contribution_share_mean"], ascending=[True, False])
+    out.to_csv(CHART_DIR / "prior_sensitivity_summary.csv", index=False)
+    return out
 
 
 def plot_contribution(summary: pd.DataFrame) -> None:
@@ -309,6 +515,60 @@ def plot_mroas(summary: pd.DataFrame) -> None:
     ax.set_xlabel("mROAS index: contribution index per spend index")
     ax.set_title("Posterior mROAS index by channel")
     save_current_figure(CHART_DIR / "12_mroas_index.png")
+
+
+def plot_media_correlation(corr: pd.DataFrame) -> None:
+    fig, ax = plt.subplots(figsize=(9, 7))
+    image = ax.imshow(corr, vmin=-1, vmax=1, cmap="coolwarm")
+    ax.set_xticks(np.arange(len(corr.columns)))
+    ax.set_xticklabels(corr.columns, rotation=45, ha="right")
+    ax.set_yticks(np.arange(len(corr.index)))
+    ax.set_yticklabels(corr.index)
+    ax.set_title("Pairwise media spend correlation")
+    cbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label("Pearson correlation")
+    save_current_figure(CHART_DIR / "14_media_correlation_matrix.png")
+
+
+def plot_vif(vif: pd.DataFrame) -> None:
+    ordered = vif.sort_values("vif")
+    colors = np.where(ordered["vif"] >= 10, "#9b2d30", np.where(ordered["vif"] >= 5, "#a66f1f", "#2f6f73"))
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.barh(ordered["channel"], ordered["vif"], color=colors)
+    ax.axvline(5, color="#555", linestyle="--", linewidth=1)
+    ax.axvline(10, color="#222", linestyle="--", linewidth=1)
+    ax.set_xlabel("Variance inflation factor")
+    ax.set_title("Media multicollinearity screen")
+    save_current_figure(CHART_DIR / "15_media_vif_analysis.png")
+
+
+def plot_spend_share(spend: pd.DataFrame) -> None:
+    ordered = spend.sort_values("spend_share")
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.barh(ordered["channel"], ordered["spend_share"] * 100, color="#4f6d8a")
+    ax.set_xlabel("Share of total indexed media spend (%)")
+    ax.set_title("Channel spend share")
+    save_current_figure(CHART_DIR / "16_channel_spend_share.png")
+
+
+def plot_spend_vs_contribution(summary: pd.DataFrame) -> None:
+    ordered = summary.sort_values("contribution_share_mean")
+    fig, ax = plt.subplots(figsize=(9, 5))
+    y = np.arange(len(ordered))
+    ax.barh(y - 0.18, ordered["spend_share"] * 100, height=0.34, label="Spend share", color="#4f6d8a")
+    ax.barh(
+        y + 0.18,
+        ordered["contribution_share_mean"] * 100,
+        height=0.34,
+        label="Contribution share",
+        color="#2f6f73",
+    )
+    ax.set_yticks(y)
+    ax.set_yticklabels(ordered["channel"])
+    ax.set_xlabel("Share of indexed total (%)")
+    ax.set_title("Spend share vs contribution share")
+    ax.legend(frameon=False)
+    save_current_figure(CHART_DIR / "17_spend_vs_contribution_share.png")
 
 
 def plot_budget(budget: pd.DataFrame) -> None:
@@ -431,6 +691,20 @@ The recommended mix keeps total 90-day indexed spend constant and uses bounded m
 - `assets/charts/11_posterior_predictive_check.png`
 - `assets/charts/12_mroas_index.png`
 - `assets/charts/13_budget_allocation.png`
+- `assets/charts/14_media_correlation_matrix.png`
+- `assets/charts/15_media_vif_analysis.png`
+- `assets/charts/16_channel_spend_share.png`
+- `assets/charts/17_spend_vs_contribution_share.png`
+
+## Review Artifacts
+
+- `MODEL_REVIEW.md`
+- `assets/charts/media_correlation_matrix.csv`
+- `assets/charts/pairwise_media_correlations.csv`
+- `assets/charts/media_vif_analysis.csv`
+- `assets/charts/channel_spend_share.csv`
+- `assets/charts/programmatic_contribution_investigation.csv`
+- `assets/charts/prior_sensitivity_summary.csv`
 """
     (ROOT / "MODEL_FINDINGS.md").write_text(model_findings, encoding="utf-8")
 
@@ -445,7 +719,9 @@ This repository contains a production-quality, public-safe Bayesian media mix mo
 - PyMC-Marketing Bayesian MMM notebook
 - Reproducible command-line modeling pipeline
 - Channel contribution, adstock, saturation, posterior predictive, mROAS, and budget allocation charts
+- Media correlation, VIF, spend share, contribution share, and prior sensitivity diagnostics
 - Executive and technical model findings
+- Model trust review in `MODEL_REVIEW.md`
 
 ## Methodology
 
@@ -478,6 +754,7 @@ notebooks/                            # EDA, directional, and MMM notebooks
 scripts/run_bayesian_mmm.py            # reproducible model pipeline
 EXECUTIVE_SUMMARY.md                   # executive case-study readout
 MODEL_FINDINGS.md                      # technical model findings
+MODEL_REVIEW.md                        # trust review and Programmatic investigation
 ```
 
 ## Reproduce
@@ -496,11 +773,150 @@ This project reports only indexed and normalized outputs. Contribution, mROAS, a
     (ROOT / "README.md").write_text(readme, encoding="utf-8")
 
 
+def write_model_review(
+    contribution: pd.DataFrame,
+    pairwise: pd.DataFrame,
+    vif: pd.DataFrame,
+    programmatic: pd.DataFrame,
+    prior_sensitivity: pd.DataFrame | None,
+    draws: int,
+    tune: int,
+    chains: int,
+) -> None:
+    programmatic_share = float(
+        contribution.set_index("channel_column").loc[
+            "Programmatic_Ads_Spends_Index", "contribution_share_mean"
+        ]
+    )
+    programmatic_spend_share = float(
+        contribution.set_index("channel_column").loc["Programmatic_Ads_Spends_Index", "spend_share"]
+    )
+    high_corr = pairwise[pairwise["absolute_correlation"] >= 0.7]
+    moderate_corr = pairwise[(pairwise["absolute_correlation"] >= 0.4) & (pairwise["absolute_correlation"] < 0.7)]
+    max_vif = float(vif["vif"].max())
+    programmatic_vif = float(vif.set_index("channel_column").loc["Programmatic_Ads_Spends_Index", "vif"])
+    high_vif = vif[vif["vif"] >= 10]
+    moderate_vif = vif[(vif["vif"] >= 5) & (vif["vif"] < 10)]
+
+    if prior_sensitivity is not None and not prior_sensitivity.empty:
+        p_sensitivity = prior_sensitivity[
+            prior_sensitivity["channel_column"] == "Programmatic_Ads_Spends_Index"
+        ].copy()
+        max_programmatic_shift = float(p_sensitivity["absolute_change_vs_baseline"].abs().max())
+        sensitivity_sentence = (
+            f"Programmatic moved by up to {max_programmatic_shift:.1%} points across the alternate-prior stress tests."
+        )
+        sensitivity_rows = chr(10).join(
+            f"| {r.scenario} | {r.channel} | {r.contribution_share_mean:.1%} | {r.absolute_change_vs_baseline:+.1%} |"
+            for r in prior_sensitivity.sort_values(["scenario", "contribution_share_mean"], ascending=[True, False])
+            .groupby("scenario")
+            .head(3)
+            .itertuples()
+        )
+        sensitivity_table = f"""
+| Scenario | Channel | Contribution share | Change vs baseline |
+| --- | --- | ---: | ---: |
+{sensitivity_rows}
+"""
+    else:
+        max_programmatic_shift = float("nan")
+        sensitivity_sentence = "Alternate-prior refits were not completed, so prior sensitivity remains unresolved."
+        sensitivity_table = "Prior sensitivity CSV was not generated."
+
+    if (
+        programmatic_share >= 0.75
+        or programmatic_spend_share <= 0.05
+        or max_vif >= 5
+        or (not np.isnan(max_programmatic_shift) and max_programmatic_shift >= 0.10)
+    ):
+        verdict = "Not yet trustworthy as a final budget-allocation estimate."
+        decision = (
+            f"Use the contribution estimates as directional diagnostics only. Do not treat the {programmatic_share:.1%} Programmatic "
+            "share as decision-grade until it is stable under stronger validation, especially geo/lift tests or a "
+            "holdout design."
+        )
+    else:
+        verdict = "Reasonably stable for planning, with normal MMM caveats."
+        decision = "Use the contribution estimates for planning ranges, then validate material reallocations experimentally."
+
+    review = f"""# Model Review
+
+## Verdict
+
+**{verdict}**
+
+{decision}
+
+The main sampler is configured for {chains} chains, {tune} tuning draws, and {draws} posterior draws per chain. All reviewed values remain indexed, normalized, or expressed as shares.
+
+## Why Programmatic Receives High Contribution
+
+Programmatic receives {programmatic_share:.1%} of modeled media contribution while representing {programmatic_spend_share:.1%} of indexed media spend. That gap is the central risk signal: the model is assigning a very high response per indexed spend unit to one channel.
+
+The investigation table in `assets/charts/programmatic_contribution_investigation.csv` shows the likely explanations:
+
+| Check | Value | Risk signal | Interpretation |
+| --- | ---: | --- | --- |
+{chr(10).join(f"| {r.check} | {r.value:.3f} | {r.risk_signal} | {r.interpretation} |" for r in programmatic.itertuples())}
+
+## Multicollinearity And Overlap
+
+- Maximum media VIF: {max_vif:.2f}.
+- Programmatic VIF: {programmatic_vif:.2f}.
+- High-correlation media pairs at absolute correlation >= 0.70: {len(high_corr)}.
+- Moderate-correlation media pairs at absolute correlation 0.40-0.70: {len(moderate_corr)}.
+- Channels with VIF >= 10: {', '.join(high_vif['channel'].tolist()) or 'none'}.
+- Channels with VIF 5-10: {', '.join(moderate_vif['channel'].tolist()) or 'none'}.
+
+These diagnostics do not prove Programmatic is wrong, but they indicate whether attribution can be cleanly separated from overlapping media timing. Review:
+
+- `assets/charts/media_correlation_matrix.csv`
+- `assets/charts/pairwise_media_correlations.csv`
+- `assets/charts/media_vif_analysis.csv`
+- `assets/charts/14_media_correlation_matrix.png`
+- `assets/charts/15_media_vif_analysis.png`
+
+## Prior Sensitivity
+
+{sensitivity_sentence}
+
+{sensitivity_table}
+
+This is a stress test, not a replacement for experimental validation. If Programmatic remains dominant under skeptical media priors, that supports but does not prove the estimate. If it shifts materially, the result is prior-sensitive and should not be used as a precise contribution claim.
+
+## Spend Share Vs Contribution Share
+
+The spend and contribution comparison is the clearest business-facing sanity check. Programmatic has a small indexed spend share and a dominant modeled contribution share, so the estimate needs external validation before budget decisions.
+
+Review:
+
+- `assets/charts/channel_spend_share.csv`
+- `assets/charts/16_channel_spend_share.png`
+- `assets/charts/17_spend_vs_contribution_share.png`
+
+## Trust Assessment
+
+The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim that Programmatic truly caused roughly {programmatic_share:.1%} of media-driven revenue.
+
+Recommended next steps:
+
+1. Validate Programmatic with a geo, audience-holdout, or platform lift test.
+2. Refit with channel grouping or exclusions for overlapping media bursts.
+3. Compare against a holdout period and report out-of-sample error.
+4. Treat budget recommendations as bounded tests, not final allocations.
+"""
+    (ROOT / "MODEL_REVIEW.md").write_text(review, encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--draws", type=int, default=300)
-    parser.add_argument("--tune", type=int, default=500)
-    parser.add_argument("--chains", type=int, default=2)
+    parser.add_argument("--draws", type=int, default=1000)
+    parser.add_argument("--tune", type=int, default=1000)
+    parser.add_argument("--chains", type=int, default=4)
+    parser.add_argument("--sensitivity-draws", type=int, default=300)
+    parser.add_argument("--sensitivity-tune", type=int, default=500)
+    parser.add_argument("--sensitivity-chains", type=int, default=2)
+    parser.add_argument("--skip-prior-sensitivity", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -508,11 +924,23 @@ def main() -> None:
     df = pd.read_csv(DATA_PATH, parse_dates=[DATE_COL]).sort_values(DATE_COL).reset_index(drop=True)
     validation = validate_data(df)
     validation.to_csv(CHART_DIR / "control_feature_validation.csv", index=False)
+    corr, pairwise, vif, spend = media_diagnostics(df)
 
     model = fit_model(df, args.draws, args.tune, args.chains, args.seed)
     contribution, over_time = contribution_summary(model, df)
     budget = build_budget_recommendation(model, contribution, df)
     diagnostics = diagnostics_summary(model)
+    programmatic = investigate_programmatic(df, contribution, pairwise, vif, spend)
+    prior_sensitivity = None
+    if not args.skip_prior_sensitivity:
+        prior_sensitivity = run_prior_sensitivity(
+            df,
+            contribution,
+            args.sensitivity_draws,
+            args.sensitivity_tune,
+            args.sensitivity_chains,
+            args.seed,
+        )
 
     contribution.to_csv(CHART_DIR / "channel_contribution_mroas_summary.csv", index=False)
     over_time.to_csv(CHART_DIR / "channel_contribution_over_time_index.csv")
@@ -524,8 +952,22 @@ def main() -> None:
     plot_model_figures(model)
     plot_mroas(contribution)
     plot_budget(budget)
+    plot_media_correlation(corr)
+    plot_vif(vif)
+    plot_spend_share(spend)
+    plot_spend_vs_contribution(contribution)
 
     write_docs(df, validation, contribution, budget, diagnostics, args.draws, args.tune, args.chains)
+    write_model_review(
+        contribution,
+        pairwise,
+        vif,
+        programmatic,
+        prior_sensitivity,
+        args.draws,
+        args.tune,
+        args.chains,
+    )
 
 
 if __name__ == "__main__":

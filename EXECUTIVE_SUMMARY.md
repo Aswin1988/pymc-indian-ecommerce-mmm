@@ -6,8 +6,8 @@ This case study converts an anonymized Indian ecommerce marketing dataset into a
 
 - The model uses 1,037 daily observations from 2023-04-01 to 2026-01-31.
 - The MMM includes 10 paid media channels, named Indian holiday and sale flags, weekend effects, festival and sale-period controls, and yearly Fourier seasonality.
-- The largest modeled media contribution shares are: Programmatic (84.7%), Meta (4.4%), Email (2.8%).
-- The strongest mROAS-index channels are: Programmatic (1.899), Meta (0.087), SMS (0.048).
+- The largest modeled media contribution shares are: Programmatic (84.4%), Meta (4.7%), Email (2.8%).
+- The strongest mROAS-index channels are: Programmatic (1.883), Meta (0.093), SMS (0.049).
 - The budget recommendation is a bounded 90-day indexed reallocation, not a raw-currency media plan.
 
 ## Recommended Action

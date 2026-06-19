@@ -9,7 +9,9 @@ This repository contains a production-quality, public-safe Bayesian media mix mo
 - PyMC-Marketing Bayesian MMM notebook
 - Reproducible command-line modeling pipeline
 - Channel contribution, adstock, saturation, posterior predictive, mROAS, and budget allocation charts
+- Media correlation, VIF, spend share, contribution share, and prior sensitivity diagnostics
 - Executive and technical model findings
+- Model trust review in `MODEL_REVIEW.md`
 
 ## Methodology
 
@@ -19,8 +21,8 @@ Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered
 
 ## Key Results
 
-- Top contribution-share channels: Programmatic (84.7%), Meta (4.4%), Email (2.8%).
-- Top mROAS-index channels: Programmatic (1.899), Meta (0.087), SMS (0.048).
+- Top contribution-share channels: Programmatic (84.4%), Meta (4.7%), Email (2.8%).
+- Top mROAS-index channels: Programmatic (1.883), Meta (0.093), SMS (0.049).
 - Recommended allocation movement: increase Meta, Programmatic and fund it with small proportional reductions across the rest of the mix within bounded 90-day indexed budget constraints.
 
 ## Core Charts
@@ -42,6 +44,7 @@ notebooks/                            # EDA, directional, and MMM notebooks
 scripts/run_bayesian_mmm.py            # reproducible model pipeline
 EXECUTIVE_SUMMARY.md                   # executive case-study readout
 MODEL_FINDINGS.md                      # technical model findings
+MODEL_REVIEW.md                        # trust review and Programmatic investigation
 ```
 
 ## Reproduce
