@@ -21,9 +21,9 @@ Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered
 
 ## Key Results
 
-- Top contribution-share channels: Programmatic (84.4%), Meta (4.7%), Email (2.8%).
-- Top mROAS-index channels: Programmatic (1.883), Meta (0.093), SMS (0.049).
-- Recommended allocation movement: increase Meta, Programmatic and fund it with small proportional reductions across the rest of the mix within bounded 90-day indexed budget constraints.
+- Top contribution-share channels: SMS (56.6%), Meta (29.3%), Programmatic (7.6%).
+- Top mROAS-index channels: SMS (1.068), Meta (0.618), Programmatic (0.106).
+- Recommended allocation movement: increase Meta, SMS, Programmatic and fund it with small proportional reductions across the rest of the mix within bounded 90-day indexed budget constraints.
 
 ## Core Charts
 

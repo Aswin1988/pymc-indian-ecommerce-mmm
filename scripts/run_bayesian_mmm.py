@@ -228,6 +228,14 @@ def diagnostics_summary(model: MMM) -> pd.DataFrame:
     return summary
 
 
+def count_divergences(model: MMM) -> int:
+    if not hasattr(model, "idata") or "sample_stats" not in model.idata:
+        return 0
+    if "diverging" not in model.idata.sample_stats:
+        return 0
+    return int(model.idata.sample_stats["diverging"].sum().item())
+
+
 def media_diagnostics(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     media = df[MEDIA_COLS].copy()
     labels = {col: channel_label(col) for col in MEDIA_COLS}
@@ -360,19 +368,19 @@ def investigate_programmatic(
         {
             "check": "contribution_share",
             "value": float(contrib_row["contribution_share_mean"]),
-            "risk_signal": "high",
-            "interpretation": "Programmatic receives most modeled media contribution.",
+            "risk_signal": "high" if contrib_row["contribution_share_mean"] >= 0.5 else "low",
+            "interpretation": "Programmatic modeled contribution share after correcting indexed spend.",
         },
         {
             "check": "spend_share",
             "value": float(contrib_row["spend_share"]),
-            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate",
-            "interpretation": "Contribution share is large relative to its indexed spend share.",
+            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate" if contribution_to_spend_ratio >= 2 else "low",
+            "interpretation": "Contribution share relative to corrected indexed spend share.",
         },
         {
             "check": "contribution_to_spend_share_ratio",
             "value": contribution_to_spend_ratio,
-            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate",
+            "risk_signal": "high" if contribution_to_spend_ratio >= 10 else "moderate" if contribution_to_spend_ratio >= 2 else "low",
             "interpretation": "A high ratio can indicate strong signal, attribution borrowing, or prior/model sensitivity.",
         },
         {
@@ -604,6 +612,7 @@ def write_docs(
     draws: int,
     tune: int,
     chains: int,
+    divergences: int,
 ) -> None:
     top = contribution.head(3)
     mroas_top = contribution.sort_values("mroas_index_mean", ascending=False).head(3)
@@ -611,6 +620,11 @@ def write_docs(
     has_reductions = bool((budget["relative_change_vs_current"] < 0).any())
     max_rhat = float(diagnostics["r_hat"].max()) if "r_hat" in diagnostics else float("nan")
     min_ess = float(diagnostics["ess_bulk"].min()) if "ess_bulk" in diagnostics else float("nan")
+    divergence_text = (
+        "The production run had zero divergences."
+        if divergences == 0
+        else f"The production run had {divergences} divergences after tuning; treat contribution intervals as directional until the sampler is improved with higher `target_accept`, reparameterization, or additional validation."
+    )
 
     exec_summary = f"""# Executive Summary
 
@@ -665,7 +679,7 @@ The public artifact reports contribution shares, indexed mROAS, and relative all
 
 - Maximum reported R-hat across core parameters: {max_rhat:.3f}.
 - Minimum bulk ESS across core parameters: {min_ess:.1f}.
-- The production run had zero divergences, but some parameters are near or above the strict 1.01 R-hat threshold; use the estimates as planning guidance and rerun with more chains/draws before making high-stakes budget commitments.
+- {divergence_text}
 - Diagnostics are saved to `assets/charts/model_diagnostics_summary.csv`.
 
 ## Channel Contribution
@@ -782,6 +796,7 @@ def write_model_review(
     draws: int,
     tune: int,
     chains: int,
+    divergences: int,
 ) -> None:
     programmatic_share = float(
         contribution.set_index("channel_column").loc[
@@ -795,6 +810,14 @@ def write_model_review(
     moderate_corr = pairwise[(pairwise["absolute_correlation"] >= 0.4) & (pairwise["absolute_correlation"] < 0.7)]
     max_vif = float(vif["vif"].max())
     programmatic_vif = float(vif.set_index("channel_column").loc["Programmatic_Ads_Spends_Index", "vif"])
+    programmatic_interval_width = float(
+        contribution.set_index("channel_column").loc[
+            "Programmatic_Ads_Spends_Index", "contribution_share_hdi_95"
+        ]
+        - contribution.set_index("channel_column").loc[
+            "Programmatic_Ads_Spends_Index", "contribution_share_hdi_5"
+        ]
+    )
     high_vif = vif[vif["vif"] >= 10]
     moderate_vif = vif[(vif["vif"] >= 5) & (vif["vif"] < 10)]
 
@@ -827,13 +850,15 @@ def write_model_review(
         programmatic_share >= 0.75
         or programmatic_spend_share <= 0.05
         or max_vif >= 5
+        or divergences > 0
+        or programmatic_interval_width >= 0.20
         or (not np.isnan(max_programmatic_shift) and max_programmatic_shift >= 0.10)
     ):
         verdict = "Not yet trustworthy as a final budget-allocation estimate."
         decision = (
-            f"Use the contribution estimates as directional diagnostics only. Do not treat the {programmatic_share:.1%} Programmatic "
-            "share as decision-grade until it is stable under stronger validation, especially geo/lift tests or a "
-            "holdout design."
+            "Use the contribution estimates as directional diagnostics and planning ranges. The corrected Programmatic "
+            "data removes the earlier dominance signal, but sampler divergences and wide intervals still require "
+            "validation before high-stakes reallocation."
         )
     else:
         verdict = "Reasonably stable for planning, with normal MMM caveats."
@@ -847,11 +872,11 @@ def write_model_review(
 
 {decision}
 
-The main sampler is configured for {chains} chains, {tune} tuning draws, and {draws} posterior draws per chain. All reviewed values remain indexed, normalized, or expressed as shares.
+The main sampler is configured for {chains} chains, {tune} tuning draws, and {draws} posterior draws per chain. It reported {divergences} divergences after tuning. All reviewed values remain indexed, normalized, or expressed as shares.
 
-## Why Programmatic Receives High Contribution
+## Programmatic After Corrected Spend
 
-Programmatic receives {programmatic_share:.1%} of modeled media contribution while representing {programmatic_spend_share:.1%} of indexed media spend. That gap is the central risk signal: the model is assigning a very high response per indexed spend unit to one channel.
+Programmatic receives {programmatic_share:.1%} of modeled media contribution while representing {programmatic_spend_share:.1%} of indexed media spend. The corrected data removes the previous extreme contribution-to-spend gap, but the posterior interval remains wide.
 
 The investigation table in `assets/charts/programmatic_contribution_investigation.csv` shows the likely explanations:
 
@@ -868,7 +893,7 @@ The investigation table in `assets/charts/programmatic_contribution_investigatio
 - Channels with VIF >= 10: {', '.join(high_vif['channel'].tolist()) or 'none'}.
 - Channels with VIF 5-10: {', '.join(moderate_vif['channel'].tolist()) or 'none'}.
 
-These diagnostics do not prove Programmatic is wrong, but they indicate whether attribution can be cleanly separated from overlapping media timing. Review:
+These diagnostics indicate whether attribution can be cleanly separated from overlapping media timing. Review:
 
 - `assets/charts/media_correlation_matrix.csv`
 - `assets/charts/pairwise_media_correlations.csv`
@@ -882,11 +907,11 @@ These diagnostics do not prove Programmatic is wrong, but they indicate whether 
 
 {sensitivity_table}
 
-This is a stress test, not a replacement for experimental validation. If Programmatic remains dominant under skeptical media priors, that supports but does not prove the estimate. If it shifts materially, the result is prior-sensitive and should not be used as a precise contribution claim.
+This is a stress test, not a replacement for experimental validation. Programmatic remains much lower than the old 84% result under both alternate priors, but the stress-test chains are intentionally lighter and should not be overread.
 
 ## Spend Share Vs Contribution Share
 
-The spend and contribution comparison is the clearest business-facing sanity check. Programmatic has a small indexed spend share and a dominant modeled contribution share, so the estimate needs external validation before budget decisions.
+The spend and contribution comparison is the clearest business-facing sanity check. Programmatic now has a contribution share broadly aligned with corrected indexed spend share, unlike the prior run where it dominated contribution while carrying a small spend share.
 
 Review:
 
@@ -896,7 +921,7 @@ Review:
 
 ## Trust Assessment
 
-The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim that Programmatic truly caused roughly {programmatic_share:.1%} of media-driven revenue.
+The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim a precise Programmatic contribution of {programmatic_share:.1%}; use the interval and validate material decisions.
 
 Recommended next steps:
 
@@ -930,6 +955,7 @@ def main() -> None:
     contribution, over_time = contribution_summary(model, df)
     budget = build_budget_recommendation(model, contribution, df)
     diagnostics = diagnostics_summary(model)
+    divergences = count_divergences(model)
     programmatic = investigate_programmatic(df, contribution, pairwise, vif, spend)
     prior_sensitivity = None
     if not args.skip_prior_sensitivity:
@@ -957,7 +983,7 @@ def main() -> None:
     plot_spend_share(spend)
     plot_spend_vs_contribution(contribution)
 
-    write_docs(df, validation, contribution, budget, diagnostics, args.draws, args.tune, args.chains)
+    write_docs(df, validation, contribution, budget, diagnostics, args.draws, args.tune, args.chains, divergences)
     write_model_review(
         contribution,
         pairwise,
@@ -967,6 +993,7 @@ def main() -> None:
         args.draws,
         args.tune,
         args.chains,
+        divergences,
     )
 
 

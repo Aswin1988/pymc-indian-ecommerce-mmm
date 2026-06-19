@@ -39,25 +39,25 @@
 
 ## Diagnostics
 
-- Maximum reported R-hat across core parameters: 1.003.
-- Minimum bulk ESS across core parameters: 1854.3.
-- The production run had zero divergences, but some parameters are near or above the strict 1.01 R-hat threshold; use the estimates as planning guidance and rerun with more chains/draws before making high-stakes budget commitments.
+- Maximum reported R-hat across core parameters: 1.008.
+- Minimum bulk ESS across core parameters: 549.7.
+- The production run had 54 divergences after tuning; treat contribution intervals as directional until the sampler is improved with higher `target_accept`, reparameterization, or additional validation.
 - Diagnostics are saved to `assets/charts/model_diagnostics_summary.csv`.
 
 ## Channel Contribution
 
 | Rank | Channel | Contribution share | 90% interval | mROAS index |
 | ---: | --- | ---: | --- | ---: |
-| 1 | Programmatic | 84.4% | 76.1%-91.4% | 1.883 |
-| 2 | Meta | 4.7% | 0.7%-10.4% | 0.093 |
-| 3 | Email | 2.8% | 0.3%-6.4% | 0.036 |
-| 4 | SMS | 2.8% | 0.2%-7.6% | 0.049 |
-| 5 | OOH | 1.3% | 0.1%-3.4% | 0.016 |
-| 6 | Connected TV | 1.2% | 0.1%-3.1% | 0.006 |
-| 7 | Taboola | 0.8% | 0.0%-2.4% | 0.011 |
-| 8 | Google | 0.8% | 0.0%-2.2% | 0.011 |
-| 9 | Influencer Marketing | 0.7% | 0.1%-1.9% | 0.004 |
-| 10 | Direct Buy | 0.5% | 0.0%-1.3% | 0.002 |
+| 1 | SMS | 56.6% | 41.2%-68.2% | 1.068 |
+| 2 | Meta | 29.3% | 19.3%-38.6% | 0.618 |
+| 3 | Programmatic | 7.6% | 0.4%-29.8% | 0.106 |
+| 4 | Email | 3.7% | 0.7%-7.4% | 0.051 |
+| 5 | OOH | 0.8% | 0.1%-2.2% | 0.010 |
+| 6 | Taboola | 0.7% | 0.0%-2.1% | 0.010 |
+| 7 | Influencer Marketing | 0.5% | 0.0%-1.4% | 0.003 |
+| 8 | Connected TV | 0.4% | 0.0%-1.1% | 0.002 |
+| 9 | Google | 0.3% | 0.0%-0.9% | 0.005 |
+| 10 | Direct Buy | 0.1% | 0.0%-0.4% | 0.001 |
 
 ## Budget Allocation
 
@@ -65,16 +65,16 @@ The recommended mix keeps total 90-day indexed spend constant and uses bounded m
 
 | Channel | Current share | Recommended share | Relative change |
 | --- | ---: | ---: | ---: |
-| Meta | 2.8% | 3.5% | +25.0% |
-| Programmatic | 1.5% | 1.9% | +25.0% |
-| OOH | 7.1% | 7.0% | -1.1% |
-| SMS | 3.1% | 3.1% | -1.1% |
-| Taboola | 4.8% | 4.7% | -1.1% |
-| Connected TV | 19.8% | 19.6% | -1.1% |
-| Influencer Marketing | 15.0% | 14.8% | -1.1% |
-| Direct Buy | 33.4% | 33.0% | -1.1% |
-| Email | 5.5% | 5.4% | -1.1% |
-| Google | 7.0% | 6.9% | -1.1% |
+| Meta | 2.7% | 3.3% | +25.0% |
+| SMS | 3.0% | 3.7% | +25.0% |
+| Programmatic | 6.1% | 6.6% | +7.3% |
+| OOH | 6.8% | 6.6% | -2.1% |
+| Taboola | 4.6% | 4.5% | -2.1% |
+| Google | 6.7% | 6.6% | -2.1% |
+| Direct Buy | 31.9% | 31.2% | -2.1% |
+| Email | 5.2% | 5.1% | -2.1% |
+| Connected TV | 18.9% | 18.5% | -2.1% |
+| Influencer Marketing | 14.3% | 14.0% | -2.1% |
 
 ## Chart Inventory
 

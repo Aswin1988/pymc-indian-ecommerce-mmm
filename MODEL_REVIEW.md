@@ -4,39 +4,39 @@
 
 **Not yet trustworthy as a final budget-allocation estimate.**
 
-Use the contribution estimates as directional diagnostics only. Do not treat the 84.4% Programmatic share as decision-grade until it is stable under stronger validation, especially geo/lift tests or a holdout design.
+Use the contribution estimates as directional diagnostics and planning ranges. The corrected Programmatic data removes the earlier dominance signal, but sampler divergences and wide intervals still require validation before high-stakes reallocation.
 
-The main sampler is configured for 4 chains, 1000 tuning draws, and 1000 posterior draws per chain. All reviewed values remain indexed, normalized, or expressed as shares.
+The main sampler is configured for 4 chains, 1000 tuning draws, and 1000 posterior draws per chain. It reported 54 divergences after tuning. All reviewed values remain indexed, normalized, or expressed as shares.
 
-## Why Programmatic Receives High Contribution
+## Programmatic After Corrected Spend
 
-Programmatic receives 84.4% of modeled media contribution while representing 4.3% of indexed media spend. That gap is the central risk signal: the model is assigning a very high response per indexed spend unit to one channel.
+Programmatic receives 7.6% of modeled media contribution while representing 8.1% of indexed media spend. The corrected data removes the previous extreme contribution-to-spend gap, but the posterior interval remains wide.
 
 The investigation table in `assets/charts/programmatic_contribution_investigation.csv` shows the likely explanations:
 
 | Check | Value | Risk signal | Interpretation |
 | --- | ---: | --- | --- |
-| contribution_share | 0.844 | high | Programmatic receives most modeled media contribution. |
-| spend_share | 0.043 | high | Contribution share is large relative to its indexed spend share. |
-| contribution_to_spend_share_ratio | 19.790 | high | A high ratio can indicate strong signal, attribution borrowing, or prior/model sensitivity. |
-| revenue_correlation | 0.350 | moderate | Directional revenue correlation is much smaller than the posterior contribution share implies. |
-| vif | 1.553 | low | VIF screens whether Programmatic can be linearly explained by other media channels. |
+| contribution_share | 0.076 | low | Programmatic modeled contribution share after correcting indexed spend. |
+| spend_share | 0.081 | low | Contribution share relative to corrected indexed spend share. |
+| contribution_to_spend_share_ratio | 0.939 | low | A high ratio can indicate strong signal, attribution borrowing, or prior/model sensitivity. |
+| revenue_correlation | 0.049 | moderate | Directional revenue correlation is much smaller than the posterior contribution share implies. |
+| vif | 1.005 | low | VIF screens whether Programmatic can be linearly explained by other media channels. |
 | active_day_share | 1.000 | low | Sparse activation can make nonlinear attribution less stable. |
-| posterior_interval_width | 0.154 | moderate | Wide intervals mean the precise contribution level is uncertain. |
-| overlap_with_Direct Buy | -0.544 | moderate | Same-day active overlap share: 100.0%. |
-| overlap_with_Google | -0.454 | moderate | Same-day active overlap share: 98.6%. |
-| overlap_with_SMS | 0.269 | low | Same-day active overlap share: 100.0%. |
+| posterior_interval_width | 0.295 | high | Wide intervals mean the precise contribution level is uncertain. |
+| overlap_with_Taboola | -0.052 | low | Same-day active overlap share: 99.3%. |
+| overlap_with_SMS | 0.027 | low | Same-day active overlap share: 100.0%. |
+| overlap_with_Google | -0.026 | low | Same-day active overlap share: 98.6%. |
 
 ## Multicollinearity And Overlap
 
-- Maximum media VIF: 1.80.
-- Programmatic VIF: 1.55.
+- Maximum media VIF: 1.59.
+- Programmatic VIF: 1.01.
 - High-correlation media pairs at absolute correlation >= 0.70: 0.
-- Moderate-correlation media pairs at absolute correlation 0.40-0.70: 3.
+- Moderate-correlation media pairs at absolute correlation 0.40-0.70: 1.
 - Channels with VIF >= 10: none.
 - Channels with VIF 5-10: none.
 
-These diagnostics do not prove Programmatic is wrong, but they indicate whether attribution can be cleanly separated from overlapping media timing. Review:
+These diagnostics indicate whether attribution can be cleanly separated from overlapping media timing. Review:
 
 - `assets/charts/media_correlation_matrix.csv`
 - `assets/charts/pairwise_media_correlations.csv`
@@ -46,24 +46,24 @@ These diagnostics do not prove Programmatic is wrong, but they indicate whether 
 
 ## Prior Sensitivity
 
-Programmatic moved by up to 2.7% points across the alternate-prior stress tests.
+Programmatic moved by up to 1.1% points across the alternate-prior stress tests.
 
 
 | Scenario | Channel | Contribution share | Change vs baseline |
 | --- | --- | ---: | ---: |
-| skeptical_media_prior | Programmatic | 84.7% | +0.3% |
-| skeptical_media_prior | Meta | 4.4% | -0.3% |
-| skeptical_media_prior | SMS | 2.8% | +0.0% |
-| weak_media_prior | Programmatic | 81.7% | -2.7% |
-| weak_media_prior | Meta | 6.2% | +1.5% |
-| weak_media_prior | SMS | 3.2% | +0.4% |
+| skeptical_media_prior | SMS | 59.0% | +2.4% |
+| skeptical_media_prior | Meta | 27.6% | -1.6% |
+| skeptical_media_prior | Programmatic | 7.0% | -0.6% |
+| weak_media_prior | SMS | 56.5% | -0.1% |
+| weak_media_prior | Meta | 30.3% | +1.1% |
+| weak_media_prior | Programmatic | 6.5% | -1.1% |
 
 
-This is a stress test, not a replacement for experimental validation. If Programmatic remains dominant under skeptical media priors, that supports but does not prove the estimate. If it shifts materially, the result is prior-sensitive and should not be used as a precise contribution claim.
+This is a stress test, not a replacement for experimental validation. Programmatic remains much lower than the old 84% result under both alternate priors, but the stress-test chains are intentionally lighter and should not be overread.
 
 ## Spend Share Vs Contribution Share
 
-The spend and contribution comparison is the clearest business-facing sanity check. Programmatic has a small indexed spend share and a dominant modeled contribution share, so the estimate needs external validation before budget decisions.
+The spend and contribution comparison is the clearest business-facing sanity check. Programmatic now has a contribution share broadly aligned with corrected indexed spend share, unlike the prior run where it dominated contribution while carrying a small spend share.
 
 Review:
 
@@ -73,7 +73,7 @@ Review:
 
 ## Trust Assessment
 
-The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim that Programmatic truly caused roughly 84.4% of media-driven revenue.
+The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim a precise Programmatic contribution of 7.6%; use the interval and validate material decisions.
 
 Recommended next steps:
 
