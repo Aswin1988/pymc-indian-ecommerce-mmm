@@ -1,125 +1,58 @@
-# Tru Baby Smile MMM (Exploratory + PyMC Starter)
+# Tru Baby Smile MMM Case Study
 
-This repository contains an anonymized, indexed marketing measurement dataset for an Indian ecommerce baby-care brand.
+This repository contains a production-quality, public-safe Bayesian media mix modeling case study for an anonymized Indian ecommerce baby-care brand. All business-sensitive fields are indexed; no raw revenue, raw spend, or customer-level values are exposed.
 
-It is currently packaged as a **public-safe exploratory analytics repository** with:
-- an indexed dataset
-- exploratory analysis notebooks
-- directional findings
-- chart assets for the README or LinkedIn
-- a starter PyMC-Marketing notebook for future Bayesian MMM work
+## What Is Included
 
-## Current status
+- Indexed daily dataset in `data/`
+- Exploratory and directional notebooks
+- PyMC-Marketing Bayesian MMM notebook
+- Reproducible command-line modeling pipeline
+- Channel contribution, adstock, saturation, posterior predictive, mROAS, and budget allocation charts
+- Executive and technical model findings
 
-### Completed
-- Public-safe indexed dataset prepared
-- Indian holiday and sale-period controls added
-- Exploratory charts generated
-- Directional findings documented
-- Repository structured for public sharing
+## Methodology
 
-### Not yet completed
-- Bayesian MMM model has **not** been run yet
-- No causal channel contribution claims are made yet
-- No adstock, saturation, mROAS, or budget optimization results are being claimed at this stage
+The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, yearly Fourier seasonality, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
 
-## Important note
+Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered orders, AOV, and RTO are reviewed as business diagnostics but are not used as causal media controls because several of them sit downstream of media exposure.
 
-This repository currently presents **exploratory and directional analysis only**.
+## Key Results
 
-That means:
-- correlation charts are descriptive, not causal
-- recommendations are first-pass business observations
-- final channel contribution should come only after the PyMC-Marketing notebook is executed
+- Top contribution-share channels: Programmatic (84.7%), Meta (4.4%), Email (2.8%).
+- Top mROAS-index channels: Programmatic (1.899), Meta (0.087), SMS (0.048).
+- Recommended allocation movement: increase Meta, Programmatic and fund it with small proportional reductions across the rest of the mix within bounded 90-day indexed budget constraints.
 
-## Repository structure
+## Core Charts
+
+![Channel contribution share](assets/charts/07_channel_contribution_share.png)
+![Adstock decay](assets/charts/09_adstock_decay.png)
+![Saturation curves](assets/charts/10_saturation_curves.png)
+![Posterior predictive check](assets/charts/11_posterior_predictive_check.png)
+![mROAS index](assets/charts/12_mroas_index.png)
+![Budget allocation](assets/charts/13_budget_allocation.png)
+
+## Repository Structure
 
 ```text
-tru-baby-smile-mmm-public-package/
-├── assets/charts/
-├── data/tru_baby_smile_public_indexed.csv
-├── docs/data_dictionary.md
-├── docs/directional_findings.md
-├── docs/chart_summary.txt
-├── notebooks/01_eda.ipynb
-├── notebooks/02_directional_recommendations.ipynb
-├── notebooks/03_pymc_marketing_mmm.ipynb
-├── README.md
-├── requirements.txt
-└── .gitignore
+assets/charts/                         # generated public-safe charts and indexed summaries
+data/tru_baby_smile_public_indexed.csv # anonymized indexed dataset
+docs/                                  # supporting exploratory documentation
+notebooks/                            # EDA, directional, and MMM notebooks
+scripts/run_bayesian_mmm.py            # reproducible model pipeline
+EXECUTIVE_SUMMARY.md                   # executive case-study readout
+MODEL_FINDINGS.md                      # technical model findings
 ```
 
-## Dataset notes
-
-- All sensitive commercial values are indexed to protect confidentiality.
-- The dataset covers an Indian ecommerce baby-care brand.
-- Revenue and media variables are anonymized through indexing.
-- Control variables include:
-  - Diwali
-  - Dussehra
-  - Raksha Bandhan
-  - Independence Day Sale
-  - Republic Day Sale
-  - Children's Day
-  - New Year
-  - Holiday Flag
-  - Festival Season
-  - Major Sale Period
-  - Weekend
-  - Month
-  - Quarter
-
-## Key exploratory observations
-
-- Major sale periods show stronger indexed revenue than the base period.
-- Festival season also shows uplift versus non-festival periods.
-- Programmatic and Meta appear directionally stronger than most channels in descriptive analysis.
-- RTO rate remains important and should stay in the business narrative.
-
-## Included charts
-
-Charts are available in `assets/charts/`:
-
-1. Monthly average revenue index
-2. Festival vs non-festival revenue
-3. Channel spend vs revenue correlation
-4. Monthly funnel trend
-5. Monthly conversion rate and RTO rate
-6. Revenue by period type
-
-## Recommended public positioning
-
-Use this repository as:
-- a portfolio-quality exploratory marketing analytics project
-- a transparent setup for future Bayesian MMM work
-- a demonstration of how to anonymize real-world ecommerce measurement data
-
-Do **not** present it yet as:
-- a completed MMM project
-- a final causal channel contribution study
-- a finalized budget optimization engine
-
-## Next step
-
-Run `notebooks/03_pymc_marketing_mmm.ipynb` locally or on a VPS with a working PyMC-Marketing environment.
-
-Once that notebook is executed successfully, update the repo with:
-- posterior contribution charts
-- adstock and saturation outputs
-- model diagnostics
-- budget reallocation recommendations
-
-## Install
+## Reproduce
 
 ```bash
 pip install -r requirements.txt
+PYTENSOR_FLAGS=base_compiledir=/tmp/pytensor python scripts/run_bayesian_mmm.py
 ```
 
-## Suggested launch sequence
+The script writes all generated outputs to `assets/charts/` and refreshes `EXECUTIVE_SUMMARY.md`, `MODEL_FINDINGS.md`, and this README.
 
-1. Upload this repository privately to GitHub
-2. Confirm notebooks render correctly
-3. Keep the README honest about exploratory vs causal work
-4. Run the PyMC-Marketing notebook
-5. Add final model outputs
-6. Then make it public
+## Public-Safety Notes
+
+This project reports only indexed and normalized outputs. Contribution, mROAS, and allocation values are suitable for a portfolio case study but should not be interpreted as raw commercial economics.
