@@ -1,0 +1,7 @@
+Monthly avg revenue index range: 97.5 to 188.3
+Festival season avg revenue index: 126.2
+Non-festival avg revenue index: 121.4
+Top 3 positive spend correlations with revenue:
+- Programmatic Ads: 0.350
+- Meta Ad: 0.199
+- SMS: 0.183

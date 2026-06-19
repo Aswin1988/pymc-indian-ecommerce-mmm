@@ -1,0 +1,34 @@
+# Data dictionary
+
+- **Date**
+- **Revenue_Index**
+- **OOH_Spends_Index**
+- **Meta_Ad_Spends_Index**
+- **SMS_Spends_Index**
+- **Taboola_Ads_Spends_Index**
+- **Programmatic_Ads_Spends_Index**
+- **Connected_TV_AD_Spends_Index**
+- **Google_Ads_Spends_Index**
+- **Email_Spends_Index**
+- **Direct_buy_Spends_Index**
+- **Influencer_Marketing_Spends_Index**
+- **Delivered_Orders_Index**
+- **AOV_Index**
+- **Clicks_Index**
+- **Sessions_Index**
+- **Impressions_Index**
+- **Conversion_Rate**
+- **RTO_Rate**
+- **Diwali**
+- **Dussehra**
+- **Raksha_Bandhan**
+- **Independence_Day_Sale**
+- **Republic_Day_Sale**
+- **Childrens_Day**
+- **New_Year**
+- **Holiday_Flag**
+- **Festival_Season**
+- **Major_Sale_Period**
+- **Weekend**
+- **Month**
+- **Quarter**
