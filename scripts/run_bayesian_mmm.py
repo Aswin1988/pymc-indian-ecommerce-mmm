@@ -64,6 +64,14 @@ AUDITED_CONTROL_COLS = HOLIDAY_COLS + [
     "Month",
     "Quarter",
 ]
+YEARLY_SEASONALITY = 4
+TARGET_ACCEPT = 0.98
+BASE_MODEL_CONFIG = {
+    "saturation_beta": Prior("HalfNormal", sigma=0.75, dims="channel"),
+    "adstock_alpha": Prior("Beta", alpha=2, beta=5, dims="channel"),
+    "gamma_control": Prior("Normal", mu=0, sigma=1, dims="control"),
+    "gamma_fourier": Prior("Laplace", mu=0, b=0.5, dims="fourier_mode"),
+}
 
 
 def channel_label(column: str) -> str:
@@ -150,17 +158,20 @@ def fit_model(
     seed: int,
     model_config: dict | None = None,
     sample_ppc: bool = True,
+    yearly_seasonality: int = YEARLY_SEASONALITY,
+    target_accept: float = TARGET_ACCEPT,
 ) -> MMM:
     X = df[[DATE_COL] + MEDIA_COLS + CONTROL_COLS]
     y = df[TARGET_COL]
+    effective_model_config = {**BASE_MODEL_CONFIG, **(model_config or {})}
     model = MMM(
         date_column=DATE_COL,
         channel_columns=MEDIA_COLS,
         control_columns=CONTROL_COLS,
         adstock=GeometricAdstock(l_max=14),
         saturation=LogisticSaturation(),
-        yearly_seasonality=6,
-        model_config=model_config,
+        yearly_seasonality=yearly_seasonality,
+        model_config=effective_model_config,
     )
     model.fit(
         X,
@@ -169,7 +180,7 @@ def fit_model(
         tune=tune,
         chains=chains,
         cores=min(chains, 4),
-        target_accept=0.95,
+        target_accept=target_accept,
         progressbar=True,
         random_seed=seed,
     )
@@ -298,6 +309,20 @@ def media_diagnostics(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.
     ).sort_values("spend_share", ascending=False)
     spend.to_csv(CHART_DIR / "channel_spend_share.csv", index=False)
     return corr_labeled, pairwise, vif, spend
+
+
+def input_scale_diagnostics(df: pd.DataFrame) -> pd.DataFrame:
+    cols = [TARGET_COL] + MEDIA_COLS
+    stats = df[cols].agg(["mean", "std", "min", "max"]).T.reset_index().rename(columns={"index": "feature"})
+    stats["feature_label"] = stats["feature"].map(lambda c: channel_label(c) if c in MEDIA_COLS else "Revenue")
+    stats["input_contract"] = "indexed_to_first_observation"
+    stats["scale_assessment"] = np.where(
+        (stats["mean"].between(50, 300)) & (stats["std"] > 0),
+        "compatible_index_scale",
+        "review_scale",
+    )
+    stats.to_csv(CHART_DIR / "input_scale_diagnostics.csv", index=False)
+    return stats
 
 
 def build_budget_recommendation(model: MMM, summary: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
@@ -672,8 +697,9 @@ The public artifact reports contribution shares, indexed mROAS, and relative all
 - Carryover: geometric adstock with 14 daily lags.
 - Saturation: logistic saturation.
 - Controls: named holidays and sale periods, weekend, festival season, and major sale period.
-- Seasonality: six yearly Fourier modes.
-- Sampling run: {chains} chain(s), {tune} tuning draws and {draws} posterior draws per chain, `target_accept=0.95`.
+- Seasonality: {YEARLY_SEASONALITY} yearly Fourier modes.
+- Priors: conservative media, control, and Fourier priors to improve corrected-data posterior geometry.
+- Sampling run: {chains} chain(s), {tune} tuning draws and {draws} posterior draws per chain, `target_accept={TARGET_ACCEPT}`.
 
 ## Diagnostics
 
@@ -716,6 +742,7 @@ The recommended mix keeps total 90-day indexed spend constant and uses bounded m
 - `assets/charts/media_correlation_matrix.csv`
 - `assets/charts/pairwise_media_correlations.csv`
 - `assets/charts/media_vif_analysis.csv`
+- `assets/charts/input_scale_diagnostics.csv`
 - `assets/charts/channel_spend_share.csv`
 - `assets/charts/programmatic_contribution_investigation.csv`
 - `assets/charts/prior_sensitivity_summary.csv`
@@ -739,7 +766,7 @@ This repository contains a production-quality, public-safe Bayesian media mix mo
 
 ## Methodology
 
-The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, yearly Fourier seasonality, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
+The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, conservative priors, {YEARLY_SEASONALITY} yearly Fourier modes, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
 
 Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered orders, AOV, and RTO are reviewed as business diagnostics but are not used as causal media controls because several of them sit downstream of media exposure.
 
@@ -791,6 +818,7 @@ def write_model_review(
     contribution: pd.DataFrame,
     pairwise: pd.DataFrame,
     vif: pd.DataFrame,
+    scale: pd.DataFrame,
     programmatic: pd.DataFrame,
     prior_sensitivity: pd.DataFrame | None,
     draws: int,
@@ -820,6 +848,7 @@ def write_model_review(
     )
     high_vif = vif[vif["vif"] >= 10]
     moderate_vif = vif[(vif["vif"] >= 5) & (vif["vif"] < 10)]
+    scale_review_count = int((scale["scale_assessment"] != "compatible_index_scale").sum())
 
     if prior_sensitivity is not None and not prior_sensitivity.empty:
         p_sensitivity = prior_sensitivity[
@@ -892,9 +921,11 @@ The investigation table in `assets/charts/programmatic_contribution_investigatio
 - Moderate-correlation media pairs at absolute correlation 0.40-0.70: {len(moderate_corr)}.
 - Channels with VIF >= 10: {', '.join(high_vif['channel'].tolist()) or 'none'}.
 - Channels with VIF 5-10: {', '.join(moderate_vif['channel'].tolist()) or 'none'}.
+- Input scale diagnostics requiring review: {scale_review_count}.
 
 These diagnostics indicate whether attribution can be cleanly separated from overlapping media timing. Review:
 
+- `assets/charts/input_scale_diagnostics.csv`
 - `assets/charts/media_correlation_matrix.csv`
 - `assets/charts/pairwise_media_correlations.csv`
 - `assets/charts/media_vif_analysis.csv`
@@ -935,7 +966,7 @@ Recommended next steps:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--draws", type=int, default=1000)
+    parser.add_argument("--draws", type=int, default=500)
     parser.add_argument("--tune", type=int, default=1000)
     parser.add_argument("--chains", type=int, default=4)
     parser.add_argument("--sensitivity-draws", type=int, default=300)
@@ -950,6 +981,7 @@ def main() -> None:
     validation = validate_data(df)
     validation.to_csv(CHART_DIR / "control_feature_validation.csv", index=False)
     corr, pairwise, vif, spend = media_diagnostics(df)
+    scale = input_scale_diagnostics(df)
 
     model = fit_model(df, args.draws, args.tune, args.chains, args.seed)
     contribution, over_time = contribution_summary(model, df)
@@ -988,6 +1020,7 @@ def main() -> None:
         contribution,
         pairwise,
         vif,
+        scale,
         programmatic,
         prior_sensitivity,
         args.draws,
