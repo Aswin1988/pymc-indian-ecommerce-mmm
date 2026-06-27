@@ -1,0 +1,21 @@
+{
+  "version": "V5",
+  "experiment": "fourier4",
+  "changes": "Only reduce yearly Fourier modes from six to four.",
+  "divergences": 0,
+  "max_rhat": 1.102228,
+  "min_bulk_ess": 17.671252,
+  "min_tail_ess": 17.930328,
+  "min_bfmi": 0.9655600865988758,
+  "bfmi_by_chain": [
+    0.9655600865988758,
+    1.0750254390177196
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 4,
+  "ppc_rmse": 21.135414955363256,
+  "ppc_mae": 13.914852449793035,
+  "ppc_r2": 0.4268877104065111,
+  "ppc_90pct_coverage": 0.9353905496624879
+}

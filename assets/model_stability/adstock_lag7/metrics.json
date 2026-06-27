@@ -1,0 +1,23 @@
+{
+  "version": "V6b",
+  "experiment": "adstock_lag7",
+  "changes": "Only reduce geometric adstock maximum lag from 14 days to 7 days.",
+  "divergences": 0,
+  "max_rhat": 1.19934,
+  "min_bulk_ess": 8.55074,
+  "min_tail_ess": 14.498757,
+  "min_bfmi": 1.070818674082416,
+  "bfmi_by_chain": [
+    1.1207635438217995,
+    1.070818674082416
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "adstock_l_max": 7,
+  "adstock_first": true,
+  "ppc_rmse": 19.581264589721286,
+  "ppc_mae": 13.569194047585624,
+  "ppc_r2": 0.5080741605910271,
+  "ppc_90pct_coverage": 0.9324975891996142
+}

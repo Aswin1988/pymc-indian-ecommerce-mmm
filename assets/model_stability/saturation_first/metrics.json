@@ -1,0 +1,23 @@
+{
+  "version": "V6c",
+  "experiment": "saturation_first",
+  "changes": "Only apply saturation before adstock instead of adstock before saturation.",
+  "divergences": 0,
+  "max_rhat": 1.23303,
+  "min_bulk_ess": 7.287943,
+  "min_tail_ess": 18.023427,
+  "min_bfmi": 0.9858988339523568,
+  "bfmi_by_chain": [
+    0.9858988339523568,
+    1.0623199520581543
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "adstock_l_max": 14,
+  "adstock_first": false,
+  "ppc_rmse": 19.345545697613115,
+  "ppc_mae": 13.3527523245301,
+  "ppc_r2": 0.5198464620155914,
+  "ppc_90pct_coverage": 0.9363548698167792
+}

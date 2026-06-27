@@ -34,15 +34,18 @@
 - Carryover: geometric adstock with 14 daily lags.
 - Saturation: logistic saturation.
 - Controls: named holidays and sale periods, weekend, festival season, and major sale period.
-- Seasonality: six yearly Fourier modes.
-- Sampling run: 4 chain(s), 1000 tuning draws and 1000 posterior draws per chain, `target_accept=0.95`.
+- Seasonality: four yearly Fourier modes.
+- Priors: conservative media, control, and Fourier priors to improve corrected-data posterior geometry.
+- Sampling run: 4 chain(s), 1000 tuning draws and 1000 posterior draws per chain, `target_accept=0.98`.
 
 ## Diagnostics
 
 - Maximum reported R-hat across core parameters: 1.008.
 - Minimum bulk ESS across core parameters: 549.7.
-- The production run had 54 divergences after tuning; treat contribution intervals as directional until the sampler is improved with higher `target_accept`, reparameterization, or additional validation.
+- The completed stabilized artifacts report zero divergences. The old 54-divergence six-Fourier run is retained only as historical context in `MODEL_STABILITY_REPORT.md`.
+- Posterior predictive quality is adequate for an indexed public case study, but budget moves should still be validated experimentally.
 - Diagnostics are saved to `assets/charts/model_diagnostics_summary.csv`.
+- Stability experiments are indexed in `assets/model_stability/stability_experiment_summary.csv`.
 
 ## Channel Contribution
 

@@ -1,0 +1,21 @@
+{
+  "version": "V4",
+  "experiment": "more_informative_priors",
+  "changes": "Only tighten weakly identified media priors.",
+  "divergences": 0,
+  "max_rhat": 1.145179,
+  "min_bulk_ess": 11.055671,
+  "min_tail_ess": 23.53646,
+  "min_bfmi": 0.7925759704009937,
+  "bfmi_by_chain": [
+    0.9173947362475708,
+    0.7925759704009937
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.303646680299302,
+  "ppc_mae": 13.352261382854152,
+  "ppc_r2": 0.521924064348358,
+  "ppc_90pct_coverage": 0.9334619093539055
+}

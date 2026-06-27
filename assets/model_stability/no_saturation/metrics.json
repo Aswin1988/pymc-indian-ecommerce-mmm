@@ -1,0 +1,24 @@
+{
+  "version": "V6e",
+  "experiment": "no_saturation",
+  "changes": "Only remove logistic saturation; retain geometric adstock and all controls.",
+  "divergences": 0,
+  "max_rhat": 1.1099,
+  "min_bulk_ess": 13.701285,
+  "min_tail_ess": 21.763269,
+  "min_bfmi": 0.8085469776670102,
+  "bfmi_by_chain": [
+    0.8085469776670102,
+    0.8125087952487894
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "adstock_l_max": 14,
+  "adstock_first": true,
+  "saturation_kind": "none",
+  "ppc_rmse": 19.30027272388805,
+  "ppc_mae": 13.326784381486615,
+  "ppc_r2": 0.5220911691893693,
+  "ppc_90pct_coverage": 0.9373191899710704
+}

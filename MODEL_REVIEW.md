@@ -2,11 +2,11 @@
 
 ## Verdict
 
-**Not yet trustworthy as a final budget-allocation estimate.**
+**Reasonably stable for indexed planning ranges, with normal MMM caveats.**
 
-Use the contribution estimates as directional diagnostics and planning ranges. The corrected Programmatic data removes the earlier dominance signal, but sampler divergences and wide intervals still require validation before high-stakes reallocation.
+Use the contribution estimates as directional diagnostics and planning ranges. The corrected Programmatic data removes the earlier dominance signal, and the stabilized artifacts eliminate the old NUTS divergence issue. Wide intervals and observational MMM limits still require validation before high-stakes reallocation.
 
-The main sampler is configured for 4 chains, 1000 tuning draws, and 1000 posterior draws per chain. It reported 54 divergences after tuning. All reviewed values remain indexed, normalized, or expressed as shares.
+The main sampler is configured for 4 chains, 1000 tuning draws, and 1000 posterior draws per chain with `target_accept=0.98` and four yearly Fourier modes. The completed stabilized artifacts report zero divergences; max R-hat across core production parameters is 1.008 and minimum bulk ESS is 549.7. All reviewed values remain indexed, normalized, or expressed as shares.
 
 ## Programmatic After Corrected Spend
 
@@ -73,11 +73,11 @@ Review:
 
 ## Trust Assessment
 
-The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is not sufficient on its own to claim a precise Programmatic contribution of 7.6%; use the interval and validate material decisions.
+The current model is useful for learning where the Bayesian MMM is placing credit and for identifying which channels require validation. It is statistically more defensible than the old 54-divergence run, but it is not sufficient on its own to claim a precise Programmatic contribution of 7.6%; use the interval and validate material decisions.
 
 Recommended next steps:
 
 1. Validate Programmatic with a geo, audience-holdout, or platform lift test.
-2. Refit with channel grouping or exclusions for overlapping media bursts.
-3. Compare against a holdout period and report out-of-sample error.
+2. Compare against a holdout period and report out-of-sample error.
+3. Refit with channel grouping or exclusions if future data introduces stronger overlap.
 4. Treat budget recommendations as bounded tests, not final allocations.

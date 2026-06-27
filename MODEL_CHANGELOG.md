@@ -19,7 +19,7 @@ The correction materially changes the attribution story. The prior run assigned 
 - Previous top contributors: Programmatic (84.4%), Meta (4.7%), Email (2.8%).
 - Corrected top contributors: SMS (56.6%), Meta (29.3%), Programmatic (7.6%).
 - Corrected Programmatic contribution interval: 0.4%-29.8%.
-- Corrected main sampler reported 54 divergences after tuning, so contribution intervals should be treated as directional until sampler geometry is improved and external validation is available.
+- The initial corrected sampler reported 54 divergences after tuning. The stabilized follow-up uses four yearly Fourier modes and `target_accept=0.98`; see `MODEL_STABILITY_REPORT.md`.
 
 | Channel | Previous contribution | Corrected contribution | Change | Previous mROAS index | Corrected mROAS index |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -47,4 +47,4 @@ The bounded 90-day allocation recommendation no longer pushes Programmatic as th
 
 The old Programmatic estimate was not trustworthy because it was driven by incorrect spend input. After correction, Programmatic spend share rises from 4.3% to 8.1%, while its modeled contribution share falls from 84.4% to 7.6%. This removes the implausible contribution-to-spend gap and changes the recommended testing priorities toward SMS and Meta.
 
-The corrected model is better aligned with the corrected data, but it is not final decision-grade because the main sampler reported divergences and Programmatic's posterior interval remains wide. Treat the corrected results as planning ranges and validate material budget moves with lift, geo, or holdout tests.
+The corrected stabilized model is better aligned with the corrected data and removes the old divergence issue in the completed artifacts, but Programmatic's posterior interval remains wide. Treat the corrected results as planning ranges and validate material budget moves with lift, geo, or holdout tests.

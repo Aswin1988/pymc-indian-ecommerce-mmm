@@ -1,0 +1,21 @@
+{
+  "version": "V0",
+  "experiment": "baseline_095_fourier6",
+  "changes": "Reproduce divergent model: target_accept=0.95, six yearly Fourier modes.",
+  "divergences": 0,
+  "max_rhat": 1.180267,
+  "min_bulk_ess": 9.999418,
+  "min_tail_ess": 22.35014,
+  "min_bfmi": 0.956275698457478,
+  "bfmi_by_chain": [
+    1.1386785338746828,
+    0.956275698457478
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 0.5088969118136306,
+  "ppc_mae": 0.5019714305916418,
+  "ppc_r2": -Infinity,
+  "ppc_90pct_coverage": 0.0009643201542912247
+}

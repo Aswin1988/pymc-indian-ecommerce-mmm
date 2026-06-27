@@ -9,13 +9,15 @@ This repository contains a production-quality, public-safe Bayesian media mix mo
 - PyMC-Marketing Bayesian MMM notebook
 - Reproducible command-line modeling pipeline
 - Channel contribution, adstock, saturation, posterior predictive, mROAS, and budget allocation charts
-- Media correlation, VIF, spend share, contribution share, and prior sensitivity diagnostics
+- Media correlation, VIF, spend share, contribution share, prior sensitivity, and sampler stability diagnostics
 - Executive and technical model findings
 - Model trust review in `MODEL_REVIEW.md`
 
 ## Methodology
 
-The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, yearly Fourier seasonality, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
+The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, four yearly Fourier modes, conservative priors, `target_accept=0.98`, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
+
+The corrected six-Fourier model previously reported 54 NUTS divergences. The stabilized model review is documented in `MODEL_STABILITY_REPORT.md`; completed stabilized artifacts report zero divergences, while remaining uncertainty is handled through intervals and validation caveats rather than ignored.
 
 Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered orders, AOV, and RTO are reviewed as business diagnostics but are not used as causal media controls because several of them sit downstream of media exposure.
 
@@ -45,6 +47,7 @@ scripts/run_bayesian_mmm.py            # reproducible model pipeline
 EXECUTIVE_SUMMARY.md                   # executive case-study readout
 MODEL_FINDINGS.md                      # technical model findings
 MODEL_REVIEW.md                        # trust review and Programmatic investigation
+MODEL_STABILITY_REPORT.md              # sampler stability experiments and final model rationale
 ```
 
 ## Reproduce
@@ -55,6 +58,12 @@ PYTENSOR_FLAGS=base_compiledir=/tmp/pytensor python scripts/run_bayesian_mmm.py
 ```
 
 The script writes all generated outputs to `assets/charts/` and refreshes `EXECUTIVE_SUMMARY.md`, `MODEL_FINDINGS.md`, and this README.
+
+Sampler stability experiments are reproducible with:
+
+```bash
+PYTENSOR_FLAGS=base_compiledir=/tmp/pytensor python scripts/run_stability_experiments.py
+```
 
 ## Public-Safety Notes
 

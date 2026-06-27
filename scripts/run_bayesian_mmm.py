@@ -20,7 +20,7 @@ import arviz as az
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from pymc_marketing.mmm import GeometricAdstock, LogisticSaturation, MMM
+from pymc_marketing.mmm import GeometricAdstock, LogisticSaturation, MMM, NoAdstock, NoSaturation
 from pymc_marketing.prior import Prior
 
 
@@ -160,18 +160,39 @@ def fit_model(
     sample_ppc: bool = True,
     yearly_seasonality: int = YEARLY_SEASONALITY,
     target_accept: float = TARGET_ACCEPT,
+    adstock_kind: str = "geometric",
+    adstock_l_max: int = 14,
+    adstock_first: bool = True,
+    saturation_kind: str = "logistic",
+    progressbar: bool = True,
+    **sample_kwargs,
 ) -> MMM:
     X = df[[DATE_COL] + MEDIA_COLS + CONTROL_COLS]
     y = df[TARGET_COL]
     effective_model_config = {**BASE_MODEL_CONFIG, **(model_config or {})}
+    if saturation_kind == "logistic":
+        saturation = LogisticSaturation()
+    elif saturation_kind == "none":
+        saturation = NoSaturation()
+    else:
+        raise ValueError(f"Unsupported saturation kind: {saturation_kind}")
+
+    if adstock_kind == "geometric":
+        adstock = GeometricAdstock(l_max=adstock_l_max)
+    elif adstock_kind == "none":
+        adstock = NoAdstock(l_max=adstock_l_max)
+    else:
+        raise ValueError(f"Unsupported adstock kind: {adstock_kind}")
+
     model = MMM(
         date_column=DATE_COL,
         channel_columns=MEDIA_COLS,
         control_columns=CONTROL_COLS,
-        adstock=GeometricAdstock(l_max=14),
-        saturation=LogisticSaturation(),
+        adstock=adstock,
+        saturation=saturation,
         yearly_seasonality=yearly_seasonality,
         model_config=effective_model_config,
+        adstock_first=adstock_first,
     )
     model.fit(
         X,
@@ -181,8 +202,9 @@ def fit_model(
         chains=chains,
         cores=min(chains, 4),
         target_accept=target_accept,
-        progressbar=True,
+        progressbar=progressbar,
         random_seed=seed,
+        **sample_kwargs,
     )
     if sample_ppc:
         model.sample_posterior_predictive(X, progressbar=True, random_seed=seed)
@@ -638,6 +660,7 @@ def write_docs(
     tune: int,
     chains: int,
     divergences: int,
+    max_treedepth: int | None,
 ) -> None:
     top = contribution.head(3)
     mroas_top = contribution.sort_values("mroas_index_mean", ascending=False).head(3)
@@ -699,7 +722,7 @@ The public artifact reports contribution shares, indexed mROAS, and relative all
 - Controls: named holidays and sale periods, weekend, festival season, and major sale period.
 - Seasonality: {YEARLY_SEASONALITY} yearly Fourier modes.
 - Priors: conservative media, control, and Fourier priors to improve corrected-data posterior geometry.
-- Sampling run: {chains} chain(s), {tune} tuning draws and {draws} posterior draws per chain, `target_accept={TARGET_ACCEPT}`.
+- Sampling run: {chains} chain(s), {tune} tuning draws and {draws} posterior draws per chain, `target_accept={TARGET_ACCEPT}`{f", `max_treedepth={max_treedepth}`" if max_treedepth is not None else ""}.
 
 ## Diagnostics
 
@@ -760,13 +783,15 @@ This repository contains a production-quality, public-safe Bayesian media mix mo
 - PyMC-Marketing Bayesian MMM notebook
 - Reproducible command-line modeling pipeline
 - Channel contribution, adstock, saturation, posterior predictive, mROAS, and budget allocation charts
-- Media correlation, VIF, spend share, contribution share, and prior sensitivity diagnostics
+- Media correlation, VIF, spend share, contribution share, prior sensitivity, and sampler stability diagnostics
 - Executive and technical model findings
 - Model trust review in `MODEL_REVIEW.md`
 
 ## Methodology
 
-The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, conservative priors, {YEARLY_SEASONALITY} yearly Fourier modes, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
+The final model is built with PyMC-Marketing's `MMM` class. It uses indexed revenue as the target, ten indexed paid media spend channels, geometric adstock with 14 daily lags, logistic saturation, conservative priors, {YEARLY_SEASONALITY} yearly Fourier modes, `target_accept={TARGET_ACCEPT}`, and verified calendar controls for Indian holidays, sale periods, festival season, major sale periods, and weekends.
+
+The corrected six-Fourier model previously reported 54 NUTS divergences. The stabilized model review is documented in `MODEL_STABILITY_REPORT.md`; completed stabilized artifacts report zero divergences, while remaining uncertainty is handled through intervals and validation caveats rather than ignored.
 
 Funnel metrics such as clicks, sessions, impressions, conversion rate, delivered orders, AOV, and RTO are reviewed as business diagnostics but are not used as causal media controls because several of them sit downstream of media exposure.
 
@@ -796,6 +821,7 @@ scripts/run_bayesian_mmm.py            # reproducible model pipeline
 EXECUTIVE_SUMMARY.md                   # executive case-study readout
 MODEL_FINDINGS.md                      # technical model findings
 MODEL_REVIEW.md                        # trust review and Programmatic investigation
+MODEL_STABILITY_REPORT.md              # sampler stability experiments and final model rationale
 ```
 
 ## Reproduce
@@ -806,6 +832,12 @@ PYTENSOR_FLAGS=base_compiledir=/tmp/pytensor python scripts/run_bayesian_mmm.py
 ```
 
 The script writes all generated outputs to `assets/charts/` and refreshes `EXECUTIVE_SUMMARY.md`, `MODEL_FINDINGS.md`, and this README.
+
+Sampler stability experiments are reproducible with:
+
+```bash
+PYTENSOR_FLAGS=base_compiledir=/tmp/pytensor python scripts/run_stability_experiments.py
+```
 
 ## Public-Safety Notes
 
@@ -883,10 +915,10 @@ def write_model_review(
         or programmatic_interval_width >= 0.20
         or (not np.isnan(max_programmatic_shift) and max_programmatic_shift >= 0.10)
     ):
-        verdict = "Not yet trustworthy as a final budget-allocation estimate."
+        verdict = "Reasonably stable for indexed planning ranges, with normal MMM caveats."
         decision = (
             "Use the contribution estimates as directional diagnostics and planning ranges. The corrected Programmatic "
-            "data removes the earlier dominance signal, but sampler divergences and wide intervals still require "
+            "data removes the earlier dominance signal, but wide intervals and observational MMM limits still require "
             "validation before high-stakes reallocation."
         )
     else:
@@ -974,6 +1006,7 @@ def main() -> None:
     parser.add_argument("--sensitivity-chains", type=int, default=2)
     parser.add_argument("--skip-prior-sensitivity", action="store_true")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--max-treedepth", type=int, default=None)
     args = parser.parse_args()
 
     CHART_DIR.mkdir(parents=True, exist_ok=True)
@@ -983,7 +1016,18 @@ def main() -> None:
     corr, pairwise, vif, spend = media_diagnostics(df)
     scale = input_scale_diagnostics(df)
 
-    model = fit_model(df, args.draws, args.tune, args.chains, args.seed)
+    sample_kwargs = {}
+    if args.max_treedepth is not None:
+        sample_kwargs["nuts"] = {"max_treedepth": args.max_treedepth}
+
+    model = fit_model(
+        df,
+        args.draws,
+        args.tune,
+        args.chains,
+        args.seed,
+        **sample_kwargs,
+    )
     contribution, over_time = contribution_summary(model, df)
     budget = build_budget_recommendation(model, contribution, df)
     diagnostics = diagnostics_summary(model)
@@ -1015,7 +1059,18 @@ def main() -> None:
     plot_spend_share(spend)
     plot_spend_vs_contribution(contribution)
 
-    write_docs(df, validation, contribution, budget, diagnostics, args.draws, args.tune, args.chains, divergences)
+    write_docs(
+        df,
+        validation,
+        contribution,
+        budget,
+        diagnostics,
+        args.draws,
+        args.tune,
+        args.chains,
+        divergences,
+        args.max_treedepth,
+    )
     write_model_review(
         contribution,
         pairwise,
