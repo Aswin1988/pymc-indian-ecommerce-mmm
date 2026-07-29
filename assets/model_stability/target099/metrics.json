@@ -1,0 +1,21 @@
+{
+  "version": "V2",
+  "experiment": "target099",
+  "changes": "Only increase target_accept from 0.95 to 0.99.",
+  "divergences": 0,
+  "max_rhat": 1.531072,
+  "min_bulk_ess": 4.012142,
+  "min_tail_ess": 12.8615,
+  "min_bfmi": 0.9769236549235497,
+  "bfmi_by_chain": [
+    0.9769236549235497,
+    1.1013006396531242
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.99,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.341667918382466,
+  "ppc_mae": 13.39411675093591,
+  "ppc_r2": 0.5200389345191896,
+  "ppc_90pct_coverage": 0.9324975891996142
+}

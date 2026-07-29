@@ -1,0 +1,21 @@
+{
+  "version": "V6",
+  "experiment": "simplified_controls",
+  "changes": "Only remove aggregate Festival_Season and Major_Sale_Period controls; keep named flags and Weekend.",
+  "divergences": 0,
+  "max_rhat": 1.205775,
+  "min_bulk_ess": 7.08825,
+  "min_tail_ess": 21.851198,
+  "min_bfmi": 1.1453763252217917,
+  "bfmi_by_chain": [
+    1.2722654752672418,
+    1.1453763252217917
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.72508732708222,
+  "ppc_mae": 13.392019292332881,
+  "ppc_r2": 0.5008213146562914,
+  "ppc_90pct_coverage": 0.9344262295081968
+}

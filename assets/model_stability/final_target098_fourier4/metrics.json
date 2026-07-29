@@ -1,0 +1,21 @@
+{
+  "version": "V7",
+  "experiment": "final_target098_fourier4",
+  "changes": "Combined candidate: target_accept=0.98 and four yearly Fourier modes.",
+  "divergences": 0,
+  "max_rhat": 1.227201,
+  "min_bulk_ess": 7.420701,
+  "min_tail_ess": 12.277256,
+  "min_bfmi": 0.9197912530783541,
+  "bfmi_by_chain": [
+    1.0488885341576155,
+    0.9197912530783541
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.98,
+  "yearly_seasonality": 4,
+  "ppc_rmse": 21.065125665276106,
+  "ppc_mae": 13.887038090152954,
+  "ppc_r2": 0.4306933296580915,
+  "ppc_90pct_coverage": 0.9353905496624879
+}

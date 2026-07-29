@@ -1,0 +1,11 @@
+channel,channel_column,r_squared_against_other_media,vif,risk_level
+Direct Buy,Direct_buy_Spends_Index,0.37015616104736515,1.5876951367229322,low
+Google,Google_Ads_Spends_Index,0.2909385011806478,1.410314904511224,low
+SMS,SMS_Spends_Index,0.14818704672295624,1.1739666509564803,low
+Connected TV,Connected_TV_AD_Spends_Index,0.11940335151871584,1.1355936928952024,low
+Meta,Meta_Ad_Spends_Index,0.10431713035404255,1.1164665908987148,low
+Taboola,Taboola_Ads_Spends_Index,0.04099256676711427,1.042744785229584,low
+OOH,OOH_Spends_Index,0.027552425657702218,1.0283330704756366,low
+Email,Email_Spends_Index,0.017567126974686875,1.0178812491489526,low
+Influencer Marketing,Influencer_Marketing_Spends_Index,0.01174362064327017,1.0118831721085517,low
+Programmatic,Programmatic_Ads_Spends_Index,0.0052854362536596255,1.0053135205276913,low

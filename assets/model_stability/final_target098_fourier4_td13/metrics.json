@@ -1,0 +1,25 @@
+{
+  "version": "V7c",
+  "experiment": "final_target098_fourier4_td13",
+  "changes": "Combined candidate: target_accept=0.98, four Fourier modes, and max_treedepth=13.",
+  "divergences": 0,
+  "max_rhat": 1.11601,
+  "min_bulk_ess": 21.861071,
+  "min_tail_ess": 18.173007,
+  "min_bfmi": 1.053603369459031,
+  "bfmi_by_chain": [
+    1.053603369459031,
+    1.0753220366832579
+  ],
+  "max_tree_depth_observed": 13,
+  "target_accept": 0.98,
+  "yearly_seasonality": 4,
+  "adstock_kind": "geometric",
+  "adstock_l_max": 14,
+  "adstock_first": true,
+  "saturation_kind": "logistic",
+  "ppc_rmse": 21.10446874480687,
+  "ppc_mae": 13.933006811361691,
+  "ppc_r2": 0.4285647694528961,
+  "ppc_90pct_coverage": 0.9324975891996142
+}

@@ -1,0 +1,21 @@
+{
+  "version": "V3",
+  "experiment": "max_treedepth15",
+  "changes": "Only increase NUTS max_treedepth to 15; keep target_accept=0.95.",
+  "divergences": 0,
+  "max_rhat": 1.287482,
+  "min_bulk_ess": 20.353809,
+  "min_tail_ess": 17.307692,
+  "min_bfmi": 0.6324628321314334,
+  "bfmi_by_chain": [
+    0.7162413066561749,
+    0.6324628321314334
+  ],
+  "max_tree_depth_observed": 12,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.5131173350678,
+  "ppc_mae": 13.61869450492138,
+  "ppc_r2": 0.5114922300190625,
+  "ppc_90pct_coverage": 0.9103182256509161
+}

@@ -1,0 +1,11 @@
+check,value,risk_signal,interpretation
+contribution_share,0.07579353555757527,low,Programmatic modeled contribution share after correcting indexed spend.
+spend_share,0.08070719787976442,low,Contribution share relative to corrected indexed spend share.
+contribution_to_spend_share_ratio,0.939117421354296,low,"A high ratio can indicate strong signal, attribution borrowing, or prior/model sensitivity."
+revenue_correlation,0.04851746769886475,moderate,Directional revenue correlation is much smaller than the posterior contribution share implies.
+vif,1.0053135205276913,low,VIF screens whether Programmatic can be linearly explained by other media channels.
+active_day_share,1.0,low,Sparse activation can make nonlinear attribution less stable.
+posterior_interval_width,0.2946319486573451,high,Wide intervals mean the precise contribution level is uncertain.
+overlap_with_Taboola,-0.05204585954928481,low,Same-day active overlap share: 99.3%.
+overlap_with_SMS,0.027114482182327496,low,Same-day active overlap share: 100.0%.
+overlap_with_Google,-0.02618606987156562,low,Same-day active overlap share: 98.6%.

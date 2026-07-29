@@ -1,0 +1,21 @@
+{
+  "version": "V4c",
+  "experiment": "media_priors_with_lambda",
+  "changes": "Tighten saturation beta, adstock alpha, and saturation lambda priors.",
+  "divergences": 0,
+  "max_rhat": 1.284319,
+  "min_bulk_ess": 6.542026,
+  "min_tail_ess": 14.790399,
+  "min_bfmi": 1.1239502640550312,
+  "bfmi_by_chain": [
+    1.1239502640550312,
+    1.3718561654742518
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.38192384889933,
+  "ppc_mae": 13.409864932649894,
+  "ppc_r2": 0.5180389636653631,
+  "ppc_90pct_coverage": 0.9334619093539055
+}

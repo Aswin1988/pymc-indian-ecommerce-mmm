@@ -1,0 +1,21 @@
+{
+  "version": "V4b",
+  "experiment": "lambda_prior",
+  "changes": "Only tighten logistic saturation lambda prior.",
+  "divergences": 0,
+  "max_rhat": 1.355683,
+  "min_bulk_ess": 5.048444,
+  "min_tail_ess": 13.734108,
+  "min_bfmi": 1.1399018550988405,
+  "bfmi_by_chain": [
+    1.1399018550988405,
+    1.2525378335162813
+  ],
+  "max_tree_depth_observed": 10,
+  "target_accept": 0.95,
+  "yearly_seasonality": 6,
+  "ppc_rmse": 19.33422607936705,
+  "ppc_mae": 13.398618766781304,
+  "ppc_r2": 0.5204082000718976,
+  "ppc_90pct_coverage": 0.9286403085824494
+}
